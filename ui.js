@@ -72,31 +72,31 @@ export function draw() {
                 label.style.justifyContent = 'flex-start';
                 label.style.paddingLeft = '10px';
                 
-                const maxEmojis = 10;
+                const maxEmojis = 20;
                 const count = Math.ceil((pct / 100) * maxEmojis);
                 const currentCount = parseInt(label.dataset.lastCount || '0');
 
-                if (count !== currentCount) {
-                    label.dataset.lastCount = count;
-                    label.innerHTML = '';
-                    
-                    for (let i = 0; i < count; i++) {
+                if (count > currentCount) {
+                    for (let i = currentCount; i < count; i++) {
                         const span = document.createElement('span');
                         span.textContent = tier.emoji;
-                        span.style.marginRight = '2px';
+                        span.style.marginRight = '-5px';
+                        span.style.position = 'relative';
+                        span.style.zIndex = i;
                         
-                        // Animate new emojis
-                        if (i >= currentCount && count > currentCount) {
-                            span.animate([
-                                { opacity: 0, transform: 'scale(0.5) translateX(-10px)' },
-                                { opacity: 1, transform: 'scale(1) translateX(0)' }
-                            ], {
-                                duration: 300,
-                                easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)'
-                            });
-                        }
+                        span.animate([
+                            { opacity: 0, transform: 'scale(0.5) translateX(-10px)' },
+                            { opacity: 1, transform: 'scale(1) translateX(0)' }
+                        ], {
+                            duration: 150,
+                            easing: 'ease-out'
+                        });
                         label.appendChild(span);
                     }
+                    label.dataset.lastCount = count;
+                } else if (count < currentCount) {
+                    label.innerHTML = '';
+                    label.dataset.lastCount = 0;
                 }
             } else {
                 label.style.justifyContent = 'center';
