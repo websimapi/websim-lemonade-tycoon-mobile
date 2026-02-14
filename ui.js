@@ -69,20 +69,53 @@ export function draw() {
         if (label) {
             // Status update
             if (tierState.active) {
-                const step = Math.min(3, Math.floor(pct / 33.3) + 1);
-                label.textContent = Array(step).fill(tier.emoji).join(' ');
-            } else if (tierState.auto) {
-                // If auto is on but not active, we are waiting for resources
-                const canAfford = Object.entries(tier.inputs).every(([res, amount]) => state.resources[res] >= amount);
-                if (!canAfford) {
-                    label.textContent = `⏳ ${tier.emoji}`;
-                } else {
-                    label.textContent = "Starting..."; 
+                label.style.justifyContent = 'flex-start';
+                label.style.paddingLeft = '10px';
+                
+                const maxEmojis = 10;
+                const count = Math.ceil((pct / 100) * maxEmojis);
+                const currentCount = parseInt(label.dataset.lastCount || '0');
+
+                if (count !== currentCount) {
+                    label.dataset.lastCount = count;
+                    label.innerHTML = '';
+                    
+                    for (let i = 0; i < count; i++) {
+                        const span = document.createElement('span');
+                        span.textContent = tier.emoji;
+                        span.style.marginRight = '2px';
+                        
+                        // Animate new emojis
+                        if (i >= currentCount && count > currentCount) {
+                            span.animate([
+                                { opacity: 0, transform: 'scale(0.5) translateX(-10px)' },
+                                { opacity: 1, transform: 'scale(1) translateX(0)' }
+                            ], {
+                                duration: 300,
+                                easing: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                            });
+                        }
+                        label.appendChild(span);
+                    }
                 }
             } else {
-                 let inputStr = Object.entries(tier.inputs).map(([k,v]) => `${v} ${k}`).join(', ');
-                if (!inputStr) inputStr = 'Start';
-                label.textContent = inputStr;
+                label.style.justifyContent = 'center';
+                label.style.paddingLeft = '0';
+                label.dataset.lastCount = '0';
+
+                if (tierState.auto) {
+                    // If auto is on but not active, we are waiting for resources
+                    const canAfford = Object.entries(tier.inputs).every(([res, amount]) => state.resources[res] >= amount);
+                    if (!canAfford) {
+                        label.textContent = `⏳ ${tier.emoji}`;
+                    } else {
+                        label.textContent = "Starting..."; 
+                    }
+                } else {
+                     let inputStr = Object.entries(tier.inputs).map(([k,v]) => `${v} ${k}`).join(', ');
+                    if (!inputStr) inputStr = 'Start';
+                    label.textContent = inputStr;
+                }
             }
         }
     });
