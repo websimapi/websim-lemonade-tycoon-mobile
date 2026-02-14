@@ -135,7 +135,16 @@ export function upgradeTier(tierId) {
         playSound('pop');
         if(UI) UI.animateResourceChange('money');
         if(UI) UI.renderUI(); 
+        
+        const improvements = ["Speed Up!"];
+        // Check for output increase (every 5 levels)
+        if (tierState.level % 5 === 0) {
+            improvements.push("+1 Output!");
+        }
+        
+        return { success: true, improvements };
     }
+    return { success: false };
 }
 
 export function toggleAuto(tierId) {

@@ -44,15 +44,21 @@ export function draw() {
             bar.style.width = `${pct}%`;
         }
         
-        // Update Level Badge
+        // Update Level Badge & Cost
         const lvlBadge = document.getElementById(`lvl-${tier.id}`);
-        if (lvlBadge && Logic) {
+        const costPill = document.getElementById(`cost-${tier.id}`);
+        
+        if (lvlBadge && costPill && Logic) {
             lvlBadge.textContent = `LVL ${tierState.level}`;
             const cost = Logic.getUpgradeCost(tier, tierState.level);
+            costPill.textContent = `$${cost}`;
+            
             if (state.resources.money >= cost) {
                 lvlBadge.classList.add('can-upgrade');
+                costPill.classList.add('can-afford');
             } else {
                 lvlBadge.classList.remove('can-upgrade');
+                costPill.classList.remove('can-afford');
             }
         }
 
@@ -95,6 +101,7 @@ export function renderUI() {
 
             card.innerHTML = `
                 <div class="tier-icon" id="icon-${tier.id}">
+                    <div class="upgrade-cost-pill" id="cost-${tier.id}">$0</div>
                     <img src="${tier.icon}" alt="${tier.name}">
                     <div class="level-badge" id="lvl-${tier.id}">LVL ${tierState.level}</div>
                 </div>
@@ -118,7 +125,21 @@ export function renderUI() {
             // Event Listeners
             card.querySelector(`#icon-${tier.id}`).addEventListener('click', (e) => {
                 e.stopPropagation();
-                if(Logic) Logic.upgradeTier(tier.id);
+                if(Logic) {
+                    const res = Logic.upgradeTier(tier.id);
+                    if (res && res.success) {
+                        // Spawn Toast
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const centerX = rect.left + rect.width / 2;
+                        const bottomY = rect.bottom;
+                        
+                        res.improvements.forEach((text, i) => {
+                            setTimeout(() => {
+                                showFloatingText(centerX, bottomY, text);
+                            }, i * 200);
+                        });
+                    }
+                }
             });
 
             card.querySelector(`#btn-${tier.id}`).addEventListener('click', () => {
@@ -240,6 +261,20 @@ export function updateLocationDisplay() {
     if (el) {
         el.textContent = `📍 ${loc.name} (x${loc.revenueMult} Sales)`;
     }
+}
+
+export function showFloatingText(x, y, text) {
+    const el = document.createElement('div');
+    el.className = 'floating-toast';
+    el.textContent = text;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    document.body.appendChild(el);
+    
+    // Cleanup
+    setTimeout(() => {
+        el.remove();
+    }, 1500);
 }
 
 export function showEventModal(member, choices) {

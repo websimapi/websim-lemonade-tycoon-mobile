@@ -111,8 +111,8 @@ body {
 }
 
 .tier-icon {
-    width: 54px; /* Slightly bigger for badge */
-    height: 54px;
+    width: 60px; /* Slightly bigger for badge and cost */
+    height: 60px;
     background: #f0f0f0;
     border-radius: 8px;
     display: flex;
@@ -123,6 +123,7 @@ body {
     cursor: pointer;
     border: 2px solid transparent;
     transition: all 0.2s;
+    margin-top: 6px; /* Space for cost pill */
 }
 
 .tier-icon:active {
@@ -153,6 +154,48 @@ body {
 .level-badge.can-upgrade {
     background: var(--secondary); /* Green */
     animation: pulse-green 1s infinite;
+}
+
+.upgrade-cost-pill {
+    position: absolute;
+    top: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #fff;
+    border: 1px solid #999;
+    color: #666;
+    font-size: 0.6rem;
+    padding: 1px 4px;
+    border-radius: 8px;
+    white-space: nowrap;
+    z-index: 5;
+    pointer-events: none;
+}
+
+.upgrade-cost-pill.can-afford {
+    background: #4CAF50;
+    color: white;
+    border-color: #388E3C;
+    font-weight: bold;
+}
+
+.floating-toast {
+    position: fixed;
+    pointer-events: none;
+    color: #2E7D32;
+    font-weight: bold;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 0.8rem;
+    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
+    z-index: 9999;
+    animation: fallDown 1.5s ease-in forwards;
+    white-space: nowrap;
+}
+
+@keyframes fallDown {
+    0% { opacity: 1; transform: translate(-50%, 0); }
+    20% { opacity: 1; transform: translate(-50%, 10px); }
+    100% { opacity: 0; transform: translate(-50%, 60px); }
 }
 
 @keyframes pulse-green {
