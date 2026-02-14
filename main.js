@@ -31,11 +31,14 @@ function init() {
 
     // Init Tiers
     TIERS.forEach(tier => {
+        // Auto-enable the first tier or cheap tiers if desired, 
+        // but for now let's just default the first one to auto for better onboarding if unlocked
+        const isFirst = tier.id === 'squeeze_lemons'; 
         state.tiers[tier.id] = {
             level: 1,
             progress: 0,
             active: false, // Is the bar filling?
-            auto: false, // Is auto-mode enabled?
+            auto: isFirst, // Default Auto on for the first tier
             unlocked: tier.unlockCost === 0
         };
     });
@@ -98,13 +101,36 @@ function draw() {
         if (el) el.textContent = key === 'money' ? `$${val}` : val;
     }
 
-    // Update Progress Bars
+    // Update Progress Bars & Labels
     TIERS.forEach(tier => {
         const tierState = state.tiers[tier.id];
+        if (!tierState.unlocked) return;
+
         const bar = document.getElementById(`bar-${tier.id}`);
+        const label = document.getElementById(`label-${tier.id}`);
+        
         if (bar) {
             const pct = Math.min(100, (tierState.progress / tier.duration) * 100);
             bar.style.width = `${pct}%`;
+        }
+
+        if (label) {
+            // Status update
+            if (tierState.active) {
+                label.textContent = "Processing...";
+            } else if (tierState.auto) {
+                // If auto is on but not active, we are waiting for resources
+                const canAfford = Object.entries(tier.inputs).every(([res, amount]) => state.resources[res] >= amount);
+                if (!canAfford) {
+                    label.textContent = "Waiting for resources...";
+                } else {
+                    label.textContent = "Starting..."; // Should happen immediately in next frame usually
+                }
+            } else {
+                 let inputStr = Object.entries(tier.inputs).map(([k,v]) => `${v} ${k}`).join(', ');
+                if (!inputStr) inputStr = 'Start';
+                label.textContent = inputStr;
+            }
         }
     });
 
@@ -210,18 +236,17 @@ function renderUI() {
                 <div class="tier-info">
                     <div class="tier-header">
                         <span class="tier-name">${tier.name}</span>
-                        <!-- <span class="tier-level">Lv ${tierState.level}</span> -->
+                        <button class="toggle-auto ${tierState.auto ? 'active' : ''}" id="auto-${tier.id}">
+                            ${tierState.auto ? 'AUTO' : 'MANUAL'}
+                        </button>
                     </div>
-                    <div class="tier-requirements">Requires: ${inputStr}</div>
                     
                     <div class="action-btn-container" id="btn-${tier.id}">
                         <div class="progress-bar" id="bar-${tier.id}"></div>
-                        <div class="action-label">START (${tier.duration/1000}s)</div>
+                        <div class="action-label" id="label-${tier.id}">
+                            ${inputStr}
+                        </div>
                     </div>
-
-                    <button class="toggle-auto ${tierState.auto ? 'active' : ''}" id="auto-${tier.id}">
-                        ${tierState.auto ? 'AUTO: ON' : 'AUTO: OFF'}
-                    </button>
                 </div>
             `;
 
@@ -233,7 +258,8 @@ function renderUI() {
             autoBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 tierState.auto = !tierState.auto;
-                renderUI(); // Re-render to update button state
+                // Re-render button only or whole UI? Whole UI is safer for consistency
+                renderUI(); 
                 playSound('pop');
             });
 
@@ -243,10 +269,10 @@ function renderUI() {
                 <div class="tier-icon">🔒</div>
                 <div class="tier-info">
                     <div class="tier-header">
-                        <span class="tier-name">Locked</span>
+                        <span class="tier-name">${tier.name}</span>
                     </div>
-                    <div class="tier-requirements">Cost: $${tier.unlockCost}</div>
-                    <button class="buy-btn" id="unlock-${tier.id}">Unlock ($${tier.unlockCost})</button>
+                    <div class="tier-meta">Unlock cost: $${tier.unlockCost}</div>
+                    <button class="buy-btn" id="unlock-${tier.id}">UNLOCK</button>
                 </div>
             `;
             const unlockBtn = card.querySelector(`#unlock-${tier.id}`);

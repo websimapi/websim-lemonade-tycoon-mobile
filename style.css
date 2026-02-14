@@ -30,13 +30,20 @@ body {
 /* Stats Header */
 #stats-bar {
     background: #fff;
-    padding: 10px;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    padding: 8px;
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 12px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
     z-index: 10;
     flex-shrink: 0;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+}
+
+#stats-bar::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
 }
 
 .stat-item {
@@ -44,8 +51,10 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     font-weight: bold;
+    flex: 0 0 auto; /* Prevent shrinking */
+    min-width: 44px;
 }
 
 .stat-item img {
@@ -80,71 +89,65 @@ body {
 .tier-card {
     background: var(--card-bg);
     border-radius: var(--border-radius);
-    padding: 10px;
+    padding: 8px;
     box-shadow: var(--shadow);
-    display: grid;
-    grid-template-columns: 60px 1fr;
+    display: flex;
+    flex-direction: row;
     gap: 10px;
     align-items: center;
     position: relative;
     overflow: hidden;
-    transition: transform 0.1s;
-}
-
-.tier-card:active {
-    transform: scale(0.98);
 }
 
 .tier-icon {
-    width: 60px;
-    height: 60px;
+    width: 48px;
+    height: 48px;
     background: #f0f0f0;
     border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 
 .tier-icon img {
-    width: 40px;
-    height: 40px;
+    width: 32px;
+    height: 32px;
 }
 
 .tier-info {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    width: 100%;
+    gap: 4px;
+    flex-grow: 1;
+    min-width: 0; /* Fix flex overflow */
 }
 
 .tier-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    margin-bottom: 2px;
 }
 
 .tier-name {
     font-weight: bold;
-    font-size: 1rem;
-}
-
-.tier-level {
-    font-size: 0.75rem;
-    background: #eee;
-    padding: 2px 6px;
-    border-radius: 4px;
-    color: #666;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* The Action Button / Progress Bar */
 .action-btn-container {
     width: 100%;
-    height: 36px;
+    height: 32px;
     background: #e0e0e0;
-    border-radius: 18px;
+    border-radius: 6px;
     position: relative;
     overflow: hidden;
     cursor: pointer;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
 }
 
 .progress-bar {
@@ -315,17 +318,29 @@ body {
 }
 
 .toggle-auto {
-    margin-top: 5px;
-    font-size: 0.7rem;
-    padding: 4px 8px;
-    background: #ddd;
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    background: #e0e0e0;
     border: none;
-    border-radius: 4px;
-    color: #555;
-    align-self: flex-start;
+    border-radius: 12px;
+    color: #777;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
 }
 
 .toggle-auto.active {
     background: var(--secondary);
     color: white;
+    box-shadow: 0 2px 4px rgba(76, 175, 80, 0.3);
+}
+
+.tier-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.7rem;
+    color: #666;
+    margin-bottom: 4px;
 }
