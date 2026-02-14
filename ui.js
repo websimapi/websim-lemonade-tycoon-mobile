@@ -1,0 +1,276 @@
+import { RESOURCES, TIERS, STORE_ITEMS, LOCATIONS } from './config.js';
+import { state } from './state.js';
+import { playSound } from './audio.js';
+
+let Logic = null;
+
+export function setLogic(mod) {
+    Logic = mod;
+}
+
+export function initUI() {
+    // Store Modal Logic
+    document.getElementById('open-store-btn').addEventListener('click', () => {
+        document.getElementById('store-modal').classList.remove('hidden');
+        renderStore();
+        playSound('pop');
+    });
+
+    document.querySelector('.close-btn').addEventListener('click', () => {
+        document.getElementById('store-modal').classList.add('hidden');
+        playSound('pop');
+    });
+}
+
+export function draw() {
+    // Efficiently update DOM only where needed
+    // Update Resource Labels
+    for (const [key, val] of Object.entries(state.resources)) {
+        const el = document.querySelector(`#stat-${key} .value`);
+        if (el) el.textContent = key === 'money' ? `$${val}` : val;
+    }
+
+    // Update Progress Bars & Labels
+    TIERS.forEach(tier => {
+        const tierState = state.tiers[tier.id];
+        if (!tierState.unlocked) return;
+
+        const bar = document.getElementById(`bar-${tier.id}`);
+        const label = document.getElementById(`label-${tier.id}`);
+        
+        if (bar && Logic) {
+            const duration = Logic.getTierDuration(tier, tierState.level);
+            const pct = Math.min(100, (tierState.progress / duration) * 100);
+            bar.style.width = `${pct}%`;
+        }
+        
+        // Update Level Badge
+        const lvlBadge = document.getElementById(`lvl-${tier.id}`);
+        if (lvlBadge && Logic) {
+            lvlBadge.textContent = `LVL ${tierState.level}`;
+            const cost = Logic.getUpgradeCost(tier, tierState.level);
+            if (state.resources.money >= cost) {
+                lvlBadge.classList.add('can-upgrade');
+            } else {
+                lvlBadge.classList.remove('can-upgrade');
+            }
+        }
+
+        if (label) {
+            // Status update
+            if (tierState.active) {
+                label.textContent = "Processing...";
+            } else if (tierState.auto) {
+                // If auto is on but not active, we are waiting for resources
+                const canAfford = Object.entries(tier.inputs).every(([res, amount]) => state.resources[res] >= amount);
+                if (!canAfford) {
+                    label.textContent = "Waiting for resources...";
+                } else {
+                    label.textContent = "Starting..."; 
+                }
+            } else {
+                 let inputStr = Object.entries(tier.inputs).map(([k,v]) => `${v} ${k}`).join(', ');
+                if (!inputStr) inputStr = 'Start';
+                label.textContent = inputStr;
+            }
+        }
+    });
+
+    updateStoreButtons();
+}
+
+export function renderUI() {
+    const container = document.getElementById('production-lines');
+    container.innerHTML = '';
+
+    TIERS.forEach(tier => {
+        const tierState = state.tiers[tier.id];
+        
+        const card = document.createElement('div');
+        card.className = `tier-card ${tierState.unlocked ? '' : 'locked'}`;
+        
+        if (tierState.unlocked) {
+            let inputStr = Object.entries(tier.inputs).map(([k,v]) => `${v} ${k}`).join(', ');
+            if (!inputStr) inputStr = 'Free';
+
+            card.innerHTML = `
+                <div class="tier-icon" id="icon-${tier.id}">
+                    <img src="${tier.icon}" alt="${tier.name}">
+                    <div class="level-badge" id="lvl-${tier.id}">LVL ${tierState.level}</div>
+                </div>
+                <div class="tier-info">
+                    <div class="tier-header">
+                        <span class="tier-name">${tier.name}</span>
+                        <button class="toggle-auto ${tierState.auto ? 'active' : ''}" id="auto-${tier.id}">
+                            ${tierState.auto ? 'AUTO' : 'MANUAL'}
+                        </button>
+                    </div>
+                    
+                    <div class="action-btn-container" id="btn-${tier.id}">
+                        <div class="progress-bar" id="bar-${tier.id}"></div>
+                        <div class="action-label" id="label-${tier.id}">
+                            ${inputStr}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Event Listeners
+            card.querySelector(`#icon-${tier.id}`).addEventListener('click', (e) => {
+                e.stopPropagation();
+                if(Logic) Logic.upgradeTier(tier.id);
+            });
+
+            card.querySelector(`#btn-${tier.id}`).addEventListener('click', () => {
+                if(Logic) Logic.startAction(tier.id);
+            });
+
+            card.querySelector(`#auto-${tier.id}`).addEventListener('click', (e) => {
+                e.stopPropagation();
+                if(Logic) Logic.toggleAuto(tier.id);
+            });
+
+        } else {
+            // Locked State
+            card.innerHTML = `
+                <div class="tier-icon">🔒</div>
+                <div class="tier-info">
+                    <div class="tier-header">
+                        <span class="tier-name">${tier.name}</span>
+                    </div>
+                    <div class="tier-meta">Unlock cost: $${tier.unlockCost}</div>
+                    <button class="buy-btn" id="unlock-${tier.id}">UNLOCK</button>
+                </div>
+            `;
+            card.querySelector(`#unlock-${tier.id}`).addEventListener('click', () => {
+                if(Logic) Logic.unlockTier(tier.id);
+            });
+        }
+
+        container.appendChild(card);
+    });
+}
+
+export function renderStore() {
+    const container = document.getElementById('store-items');
+    container.innerHTML = '';
+
+    STORE_ITEMS.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'store-item';
+        div.innerHTML = `
+            <div class="store-item-info">
+                <img src="${item.icon}">
+                <span>${item.name}</span>
+            </div>
+            <button class="buy-btn store-buy-btn" data-id="${item.id}">$${item.cost}</button>
+        `;
+        container.appendChild(div);
+    });
+
+    document.querySelectorAll('.store-buy-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const itemId = e.target.dataset.id;
+            if(Logic) Logic.buyItem(itemId);
+        });
+    });
+    
+    updateStoreButtons();
+}
+
+export function updateStoreButtons() {
+    const btns = document.querySelectorAll('.store-buy-btn');
+    btns.forEach(btn => {
+        const itemId = btn.dataset.id;
+        const item = STORE_ITEMS.find(i => i.id === itemId);
+        if (state.resources.money < item.cost) {
+            btn.disabled = true;
+        } else {
+            btn.disabled = false;
+        }
+    });
+    
+    TIERS.forEach(tier => {
+        const unlockBtn = document.getElementById(`unlock-${tier.id}`);
+        if(unlockBtn) {
+             if (state.resources.money < tier.unlockCost) {
+                unlockBtn.disabled = true;
+                unlockBtn.style.opacity = 0.5;
+            } else {
+                unlockBtn.disabled = false;
+                unlockBtn.style.opacity = 1;
+            }
+        }
+    });
+}
+
+export function animateResourceChange(resId) {
+    const el = document.getElementById(`stat-${resId}`);
+    if (el) {
+        el.classList.remove('highlight');
+        void el.offsetWidth; // trigger reflow
+        el.classList.add('highlight');
+    }
+}
+
+export function triggerShake(tierId) {
+     const btn = document.getElementById(`btn-${tierId}`);
+     if(btn) {
+         btn.classList.add('pulse');
+         setTimeout(() => btn.classList.remove('pulse'), 500);
+     }
+}
+
+export function showLocationModal(loc) {
+    const modal = document.getElementById('event-modal');
+    const title = document.getElementById('event-title');
+    const desc = document.getElementById('event-description');
+    const choiceContainer = document.getElementById('event-choices');
+    
+    title.textContent = "New Location Unlocked!";
+    desc.textContent = `${loc.name}: ${loc.desc}`;
+    choiceContainer.innerHTML = `<button class="choice-btn" style="width:100%" onclick="document.getElementById('event-modal').classList.add('hidden')">AWESOME!</button>`;
+    
+    modal.classList.remove('hidden');
+}
+
+export function updateLocationDisplay() {
+    const loc = LOCATIONS[state.locationIndex];
+    const el = document.getElementById('location-display');
+    if (el) {
+        el.textContent = `📍 ${loc.name} (x${loc.revenueMult} Sales)`;
+    }
+}
+
+export function showEventModal(member, choices) {
+    const modal = document.getElementById('event-modal');
+    const title = document.getElementById('event-title');
+    const desc = document.getElementById('event-description');
+    const choiceContainer = document.getElementById('event-choices');
+    
+    title.textContent = `${member} is here!`;
+    desc.textContent = `Your ${member} stopped by to support your business! Choose a gift:`;
+    choiceContainer.innerHTML = '';
+    
+    choices.forEach((choice) => {
+        const resConfig = RESOURCES[choice.resource];
+        const card = document.createElement('div');
+        card.className = 'choice-card';
+        card.innerHTML = `
+            <div class="choice-info">
+                <img src="${resConfig.icon}" alt="${resConfig.name}">
+                <span>+${choice.amount} ${resConfig.name}</span>
+            </div>
+            <button class="choice-btn">ACCEPT</button>
+        `;
+        
+        card.addEventListener('click', () => {
+            document.getElementById('event-modal').classList.add('hidden');
+            if(Logic) Logic.selectEventReward(choice);
+        });
+        choiceContainer.appendChild(card);
+    });
+    
+    modal.classList.remove('hidden');
+    playSound('pop');
+}
