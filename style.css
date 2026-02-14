@@ -261,6 +261,16 @@ body {
     text-transform: uppercase;
     text-shadow: 0 1px 0 rgba(255,255,255,0.5);
     z-index: 2;
+    overflow: hidden; /* Ensure emojis don't spill out */
+}
+
+.emoji-progress {
+    display: inline-block;
+    width: 22px;
+    text-align: center;
+    margin-right: -6px; /* Effective stride ~16px */
+    vertical-align: middle;
+    filter: drop-shadow(0 1px 0 rgba(255,255,255,0.5));
 }
 
 .tier-card.locked {

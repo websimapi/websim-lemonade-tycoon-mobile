@@ -80,27 +80,31 @@ export function draw() {
                 label.style.paddingLeft = '10px';
                 
                 // Dynamic emoji count based on width so it fills perfectly with the bar
+                // Aligned mathematically with CSS .emoji-progress (width 22px, margin -6px -> stride 16px)
                 const containerWidth = label.offsetWidth || 300;
-                const emojiWidth = 15; // ~19px font - 5px overlap + safety
-                const maxEmojis = Math.floor((containerWidth - 20) / emojiWidth);
+                const paddingLeft = 10;
+                const emojiStride = 16; 
+                // Calculate max emojis that fit in the space
+                const maxEmojis = Math.floor((containerWidth - paddingLeft) / emojiStride);
 
-                const count = Math.ceil((pct / 100) * maxEmojis);
+                // Use floor to ensure we don't show an emoji before the bar reaches it
+                const count = Math.floor((pct / 100) * maxEmojis);
                 const currentCount = parseInt(label.dataset.lastCount || '0');
 
                 if (count > currentCount) {
                     for (let i = currentCount; i < count; i++) {
                         const span = document.createElement('span');
+                        span.className = 'emoji-progress';
                         span.textContent = tier.emoji;
-                        span.style.marginRight = '-5px';
-                        span.style.position = 'relative';
                         span.style.zIndex = i;
                         
-                        // Faster animation to reduce perceived lag
+                        // Fast snappy animation
                         span.animate([
-                            { opacity: 0, transform: 'scale(0.5) translateX(-10px)' },
-                            { opacity: 1, transform: 'scale(1) translateX(0)' }
+                            { opacity: 0, transform: 'scale(0.2)' },
+                            { opacity: 1, transform: 'scale(1.2)' },
+                            { opacity: 1, transform: 'scale(1)' }
                         ], {
-                            duration: 100,
+                            duration: 150,
                             easing: 'ease-out'
                         });
                         label.appendChild(span);
