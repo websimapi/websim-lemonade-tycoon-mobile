@@ -65,12 +65,12 @@ export function draw() {
         if (label) {
             // Status update
             if (tierState.active) {
-                label.textContent = "Processing...";
+                label.textContent = `${tier.emoji} ${tier.emoji} ${tier.emoji}`;
             } else if (tierState.auto) {
                 // If auto is on but not active, we are waiting for resources
                 const canAfford = Object.entries(tier.inputs).every(([res, amount]) => state.resources[res] >= amount);
                 if (!canAfford) {
-                    label.textContent = "Waiting for resources...";
+                    label.textContent = `⏳ ${tier.emoji}`;
                 } else {
                     label.textContent = "Starting..."; 
                 }
@@ -128,14 +128,13 @@ export function renderUI() {
                 if(Logic) {
                     const res = Logic.upgradeTier(tier.id);
                     if (res && res.success) {
-                        // Spawn Toast
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        const centerX = rect.left + rect.width / 2;
-                        const bottomY = rect.bottom;
+                        // Spawn Toast Center Screen
+                        const centerX = window.innerWidth / 2;
+                        const centerY = window.innerHeight / 2;
                         
                         res.improvements.forEach((text, i) => {
                             setTimeout(() => {
-                                showFloatingText(centerX, bottomY, text);
+                                showFloatingText(centerX, centerY, text);
                             }, i * 200);
                         });
                     }

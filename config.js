@@ -19,7 +19,8 @@ export const TIERS = [
         inputs: {},
         outputs: { water: 1 },
         unlockCost: 0,
-        baseUpgradeCost: 20
+        baseUpgradeCost: 20,
+        emoji: '💧'
     },
     {
         id: 'squeeze_lemons',
@@ -30,7 +31,8 @@ export const TIERS = [
         inputs: { lemons: 1 },
         outputs: { juice: 1 },
         unlockCost: 0, // Unlocked at start
-        baseUpgradeCost: 25
+        baseUpgradeCost: 25,
+        emoji: '🍋'
     },
     {
         id: 'freeze_ice',
@@ -41,7 +43,8 @@ export const TIERS = [
         inputs: { water: 1 },
         outputs: { ice: 2 },
         unlockCost: 50,
-        baseUpgradeCost: 40
+        baseUpgradeCost: 40,
+        emoji: '🧊'
     },
     {
         id: 'mix_lemonade',
@@ -52,7 +55,8 @@ export const TIERS = [
         inputs: { juice: 1, water: 1, sugar: 1 },
         outputs: { lemonade: 1 },
         unlockCost: 0,
-        baseUpgradeCost: 60
+        baseUpgradeCost: 60,
+        emoji: '🍹'
     },
     {
         id: 'sell_lemonade',
@@ -63,7 +67,8 @@ export const TIERS = [
         inputs: { lemonade: 1, cups: 1, ice: 1 },
         outputs: { money: 12 },
         unlockCost: 0,
-        baseUpgradeCost: 100
+        baseUpgradeCost: 100,
+        emoji: '💵'
     }
 ];
 

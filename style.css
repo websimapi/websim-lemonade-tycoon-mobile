@@ -185,8 +185,8 @@ body {
     color: #2E7D32;
     font-weight: bold;
     font-family: 'Press Start 2P', cursive;
-    font-size: 0.8rem;
-    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
+    font-size: 1.5rem;
+    text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
     z-index: 9999;
     animation: fallDown 1.5s ease-in forwards;
     white-space: nowrap;
@@ -257,7 +257,7 @@ body {
     justify-content: center;
     font-weight: bold;
     color: #333;
-    font-size: 0.85rem;
+    font-size: 1.2rem;
     text-transform: uppercase;
     text-shadow: 0 1px 0 rgba(255,255,255,0.5);
     z-index: 2;
