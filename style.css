@@ -247,6 +247,7 @@ body {
 }
 
 .action-label {
+    white-space: nowrap;
     position: absolute;
     top: 0;
     left: 0;

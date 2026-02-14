@@ -44,6 +44,9 @@ export function draw() {
             pct = Math.min(100, (tierState.progress / duration) * 100);
         }
 
+        // Read layout width once before writes to avoid thrashing
+        const containerWidth = (label && label.parentElement) ? label.parentElement.offsetWidth : 300;
+
         if (bar) {
             bar.style.width = `${pct}%`;
         }
@@ -78,20 +81,23 @@ export function draw() {
 
                 label.style.justifyContent = 'flex-start';
                 label.style.paddingLeft = '10px';
-                // Culling: Match label width to progress bar width so emojis are clipped if they protrude
+                // Culling: Match label width to progress bar width
                 label.style.width = `${pct}%`;
                 
-                // Dynamic emoji count based on width so it fills perfectly with the bar
+                // Dynamic emoji count calculation
                 // Aligned mathematically with CSS .emoji-progress (width 22px, margin -6px -> stride 16px)
-                // Use parent width because label width is now dynamic/clipped
-                const containerWidth = label.parentElement ? label.parentElement.offsetWidth : 300;
                 const paddingLeft = 10;
                 const emojiStride = 16; 
-                // Calculate max emojis that fit in the FULL space
-                const maxEmojis = Math.floor((containerWidth - paddingLeft) / emojiStride);
+                
+                // Calculate pixel width of the current progress bar using cached containerWidth
+                const currentBarWidth = (pct / 100) * containerWidth;
 
-                // Use floor to ensure we don't show an emoji before the bar reaches it
-                const count = Math.floor((pct / 100) * maxEmojis);
+                // Calculate how many emojis fit STRICTLY within the current bar width
+                // Formula: paddingLeft + (count * emojiStride) <= currentBarWidth
+                let count = 0;
+                if (currentBarWidth > paddingLeft) {
+                    count = Math.floor((currentBarWidth - paddingLeft) / emojiStride);
+                }
                 const currentCount = parseInt(label.dataset.lastCount || '0');
 
                 if (count > currentCount) {
