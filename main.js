@@ -1,9 +1,13 @@
-import { RESOURCES, TIERS, STORE_ITEMS } from './config.js';
+import { RESOURCES, TIERS, STORE_ITEMS, LOCATIONS } from './config.js';
 
 // State
 const state = {
     resources: {},
     tiers: {},
+    locationIndex: 0,
+    stats: {
+        totalMoney: 0
+    },
     lastTick: performance.now(),
     eventSystem: {
         nextEventTime: 0, // Timestamp when next event happens
@@ -50,6 +54,7 @@ function init() {
         };
     });
 
+    updateLocationDisplay();
     renderUI();
     
     // Store Modal Logic
@@ -98,7 +103,10 @@ function update(dt) {
         if (tierState.active) {
             tierState.progress += dt;
             
-            if (tierState.progress >= tier.duration) {
+            // Calculate dynamic duration based on level
+            const duration = getTierDuration(tier, tierState.level);
+            
+            if (tierState.progress >= duration) {
                 completeAction(tier);
             }
         }
@@ -122,8 +130,21 @@ function draw() {
         const label = document.getElementById(`label-${tier.id}`);
         
         if (bar) {
-            const pct = Math.min(100, (tierState.progress / tier.duration) * 100);
+            const duration = getTierDuration(tier, tierState.level);
+            const pct = Math.min(100, (tierState.progress / duration) * 100);
             bar.style.width = `${pct}%`;
+        }
+        
+        // Update Level Badge
+        const lvlBadge = document.getElementById(`lvl-${tier.id}`);
+        if (lvlBadge) {
+            lvlBadge.textContent = `LVL ${tierState.level}`;
+            const cost = getUpgradeCost(tier, tierState.level);
+            if (state.resources.money >= cost) {
+                lvlBadge.classList.add('can-upgrade');
+            } else {
+                lvlBadge.classList.remove('can-upgrade');
+            }
         }
 
         if (label) {
@@ -198,10 +219,19 @@ function completeAction(tier) {
     tierState.active = false;
     tierState.progress = 0;
 
+    // Calculate dynamic outputs
+    const outputs = getTierOutputs(tier, tierState.level);
+
     // Give Outputs
-    Object.entries(tier.outputs).forEach(([res, amount]) => {
+    Object.entries(outputs).forEach(([res, amount]) => {
         state.resources[res] += amount;
         animateResourceChange(res);
+        
+        // Track Lifetime Money for Locations
+        if (res === 'money') {
+            state.stats.totalMoney += amount;
+            checkLocationUnlock();
+        }
     });
 
     if (tier.id.includes('sell')) playSound('money');
@@ -242,8 +272,9 @@ function renderUI() {
             if (!inputStr) inputStr = 'Free';
 
             card.innerHTML = `
-                <div class="tier-icon">
+                <div class="tier-icon" id="icon-${tier.id}">
                     <img src="${tier.icon}" alt="${tier.name}">
+                    <div class="level-badge" id="lvl-${tier.id}">LVL ${tierState.level}</div>
                 </div>
                 <div class="tier-info">
                     <div class="tier-header">
@@ -263,6 +294,12 @@ function renderUI() {
             `;
 
             // Event Listeners
+            const icon = card.querySelector(`#icon-${tier.id}`);
+            icon.addEventListener('click', (e) => {
+                e.stopPropagation();
+                upgradeTier(tier.id);
+            });
+
             const btn = card.querySelector(`#btn-${tier.id}`);
             btn.addEventListener('click', () => startAction(tier.id));
 
@@ -442,3 +479,79 @@ function selectEventReward(choice) {
 
 // Start
 init();
+
+// --- Upgrade & Location Helpers ---
+
+function getUpgradeCost(tier, currentLevel) {
+    if (!tier.baseUpgradeCost) return 999999;
+    return Math.floor(tier.baseUpgradeCost * Math.pow(1.5, currentLevel - 1));
+}
+
+function getTierDuration(tier, level) {
+    // 10% faster per level (compounding)
+    return tier.duration * Math.pow(0.90, level - 1);
+}
+
+function getTierOutputs(tier, level) {
+    const outputs = { ...tier.outputs };
+    // Every 5 levels, +1 base output
+    const extra = Math.floor(level / 5);
+    
+    for (const key in outputs) {
+        outputs[key] += extra;
+        // Apply location multiplier for Money
+        if (key === 'money' && tier.id === 'sell_lemonade') {
+             const loc = LOCATIONS[state.locationIndex];
+             outputs[key] = Math.floor(outputs[key] * loc.revenueMult);
+        }
+    }
+    return outputs;
+}
+
+function upgradeTier(tierId) {
+    const tier = TIERS.find(t => t.id === tierId);
+    const tierState = state.tiers[tierId];
+    const cost = getUpgradeCost(tier, tierState.level);
+    
+    if (state.resources.money >= cost) {
+        state.resources.money -= cost;
+        tierState.level++;
+        playSound('pop');
+        animateResourceChange('money');
+        renderUI(); 
+    }
+}
+
+function checkLocationUnlock() {
+    const nextLocIndex = state.locationIndex + 1;
+    if (nextLocIndex < LOCATIONS.length) {
+        const nextLoc = LOCATIONS[nextLocIndex];
+        if (state.stats.totalMoney >= nextLoc.reqMoney) {
+            state.locationIndex = nextLocIndex;
+            showLocationModal(nextLoc);
+            updateLocationDisplay();
+            playSound('money');
+        }
+    }
+}
+
+function showLocationModal(loc) {
+    const modal = document.getElementById('event-modal');
+    const title = document.getElementById('event-title');
+    const desc = document.getElementById('event-description');
+    const choiceContainer = document.getElementById('event-choices');
+    
+    title.textContent = "New Location Unlocked!";
+    desc.textContent = `${loc.name}: ${loc.desc}`;
+    choiceContainer.innerHTML = `<button class="choice-btn" style="width:100%" onclick="document.getElementById('event-modal').classList.add('hidden')">AWESOME!</button>`;
+    
+    modal.classList.remove('hidden');
+}
+
+function updateLocationDisplay() {
+    const loc = LOCATIONS[state.locationIndex];
+    const el = document.getElementById('location-display');
+    if (el) {
+        el.textContent = `📍 ${loc.name} (x${loc.revenueMult} Sales)`;
+    }
+}

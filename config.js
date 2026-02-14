@@ -18,7 +18,8 @@ export const TIERS = [
         duration: 2000, // ms
         inputs: {},
         outputs: { water: 1 },
-        unlockCost: 0
+        unlockCost: 0,
+        baseUpgradeCost: 20
     },
     {
         id: 'squeeze_lemons',
@@ -28,7 +29,8 @@ export const TIERS = [
         duration: 3000, // 3s
         inputs: { lemons: 1 },
         outputs: { juice: 1 },
-        unlockCost: 0 // Unlocked at start
+        unlockCost: 0, // Unlocked at start
+        baseUpgradeCost: 25
     },
     {
         id: 'freeze_ice',
@@ -38,7 +40,8 @@ export const TIERS = [
         duration: 4000,
         inputs: { water: 1 },
         outputs: { ice: 2 },
-        unlockCost: 50
+        unlockCost: 50,
+        baseUpgradeCost: 40
     },
     {
         id: 'mix_lemonade',
@@ -48,7 +51,8 @@ export const TIERS = [
         duration: 5000,
         inputs: { juice: 1, water: 1, sugar: 1 },
         outputs: { lemonade: 1 },
-        unlockCost: 0
+        unlockCost: 0,
+        baseUpgradeCost: 60
     },
     {
         id: 'sell_lemonade',
@@ -58,8 +62,17 @@ export const TIERS = [
         duration: 8000, // Adjusted from 10s for better flow, but can be 10s
         inputs: { lemonade: 1, cups: 1, ice: 1 },
         outputs: { money: 12 },
-        unlockCost: 0
+        unlockCost: 0,
+        baseUpgradeCost: 100
     }
+];
+
+export const LOCATIONS = [
+    { name: "Front Porch", revenueMult: 1.0, reqMoney: 0, desc: "Mom and Dad let you set up right outside the door." },
+    { name: "Driveway End", revenueMult: 1.2, reqMoney: 150, desc: "You moved to the sidewalk! More foot traffic." },
+    { name: "Neighborhood Park", revenueMult: 1.5, reqMoney: 500, desc: "The local park! Kids everywhere." },
+    { name: "Town Square", revenueMult: 2.0, reqMoney: 2000, desc: "Prime real estate in the center of town." },
+    { name: "City Mall", revenueMult: 3.0, reqMoney: 5000, desc: "The big leagues! Non-stop customers." }
 ];
 
 export const STORE_ITEMS = [
