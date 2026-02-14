@@ -38,9 +38,13 @@ export function draw() {
         const bar = document.getElementById(`bar-${tier.id}`);
         const label = document.getElementById(`label-${tier.id}`);
         
-        if (bar && Logic) {
+        let pct = 0;
+        if (Logic) {
             const duration = Logic.getTierDuration(tier, tierState.level);
-            const pct = Math.min(100, (tierState.progress / duration) * 100);
+            pct = Math.min(100, (tierState.progress / duration) * 100);
+        }
+
+        if (bar) {
             bar.style.width = `${pct}%`;
         }
         
@@ -65,7 +69,8 @@ export function draw() {
         if (label) {
             // Status update
             if (tierState.active) {
-                label.textContent = `${tier.emoji} ${tier.emoji} ${tier.emoji}`;
+                const step = Math.min(3, Math.floor(pct / 33.3) + 1);
+                label.textContent = Array(step).fill(tier.emoji).join(' ');
             } else if (tierState.auto) {
                 // If auto is on but not active, we are waiting for resources
                 const canAfford = Object.entries(tier.inputs).every(([res, amount]) => state.resources[res] >= amount);
