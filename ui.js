@@ -69,10 +69,21 @@ export function draw() {
         if (label) {
             // Status update
             if (tierState.active) {
+                // Clear text if we just started to ensure clean slate for emojis
+                if (label.dataset.mode !== 'active') {
+                    label.innerHTML = '';
+                    label.dataset.mode = 'active';
+                    label.dataset.lastCount = '0';
+                }
+
                 label.style.justifyContent = 'flex-start';
                 label.style.paddingLeft = '10px';
                 
-                const maxEmojis = 20;
+                // Dynamic emoji count based on width so it fills perfectly with the bar
+                const containerWidth = label.offsetWidth || 300;
+                const emojiWidth = 15; // ~19px font - 5px overlap + safety
+                const maxEmojis = Math.floor((containerWidth - 20) / emojiWidth);
+
                 const count = Math.ceil((pct / 100) * maxEmojis);
                 const currentCount = parseInt(label.dataset.lastCount || '0');
 
@@ -84,21 +95,26 @@ export function draw() {
                         span.style.position = 'relative';
                         span.style.zIndex = i;
                         
+                        // Faster animation to reduce perceived lag
                         span.animate([
                             { opacity: 0, transform: 'scale(0.5) translateX(-10px)' },
                             { opacity: 1, transform: 'scale(1) translateX(0)' }
                         ], {
-                            duration: 150,
+                            duration: 100,
                             easing: 'ease-out'
                         });
                         label.appendChild(span);
                     }
                     label.dataset.lastCount = count;
                 } else if (count < currentCount) {
-                    label.innerHTML = '';
-                    label.dataset.lastCount = 0;
+                    // Handle resize or reset logic without full clear if not needed
+                    while (label.children.length > count && label.lastChild) {
+                        label.lastChild.remove();
+                    }
+                    label.dataset.lastCount = count;
                 }
             } else {
+                label.dataset.mode = 'inactive';
                 label.style.justifyContent = 'center';
                 label.style.paddingLeft = '0';
                 label.dataset.lastCount = '0';
