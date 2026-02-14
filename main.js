@@ -1,0 +1,327 @@
+import { RESOURCES, TIERS, STORE_ITEMS } from './config.js';
+
+// State
+const state = {
+    resources: {},
+    tiers: {},
+    lastTick: performance.now()
+};
+
+// Audio
+const sounds = {
+    pop: new Audio('sound_pop.mp3'),
+    money: new Audio('sound_kaching.mp3'),
+    pour: new Audio('sound_pour.mp3'),
+    squeeze: new Audio('sound_squeeze.mp3')
+};
+
+function playSound(name) {
+    if (sounds[name]) {
+        sounds[name].currentTime = 0;
+        sounds[name].play().catch(() => {}); // Catch play errors (user interaction policy)
+    }
+}
+
+// Initialization
+function init() {
+    // Init Resources
+    for (const [key, config] of Object.entries(RESOURCES)) {
+        state.resources[key] = config.start;
+    }
+
+    // Init Tiers
+    TIERS.forEach(tier => {
+        state.tiers[tier.id] = {
+            level: 1,
+            progress: 0,
+            active: false, // Is the bar filling?
+            auto: false, // Is auto-mode enabled?
+            unlocked: tier.unlockCost === 0
+        };
+    });
+
+    renderUI();
+    
+    // Store Modal Logic
+    document.getElementById('open-store-btn').addEventListener('click', () => {
+        document.getElementById('store-modal').classList.remove('hidden');
+        renderStore();
+        playSound('pop');
+    });
+
+    document.querySelector('.close-btn').addEventListener('click', () => {
+        document.getElementById('store-modal').classList.add('hidden');
+        playSound('pop');
+    });
+
+    // Start Loop
+    requestAnimationFrame(gameLoop);
+}
+
+// Game Loop
+function gameLoop(timestamp) {
+    const dt = timestamp - state.lastTick;
+    state.lastTick = timestamp;
+
+    update(dt);
+    draw();
+
+    requestAnimationFrame(gameLoop);
+}
+
+function update(dt) {
+    TIERS.forEach(tier => {
+        const tierState = state.tiers[tier.id];
+        if (!tierState.unlocked) return;
+
+        // Auto-restart check
+        if (!tierState.active && tierState.auto) {
+            startAction(tier.id);
+        }
+
+        // Progress Update
+        if (tierState.active) {
+            tierState.progress += dt;
+            
+            if (tierState.progress >= tier.duration) {
+                completeAction(tier);
+            }
+        }
+    });
+}
+
+function draw() {
+    // Efficiently update DOM only where needed
+    // Update Resource Labels
+    for (const [key, val] of Object.entries(state.resources)) {
+        const el = document.querySelector(`#stat-${key} .value`);
+        if (el) el.textContent = key === 'money' ? `$${val}` : val;
+    }
+
+    // Update Progress Bars
+    TIERS.forEach(tier => {
+        const tierState = state.tiers[tier.id];
+        const bar = document.getElementById(`bar-${tier.id}`);
+        if (bar) {
+            const pct = Math.min(100, (tierState.progress / tier.duration) * 100);
+            bar.style.width = `${pct}%`;
+        }
+    });
+
+    updateStoreButtons();
+}
+
+// Logic Actions
+function startAction(tierId) {
+    const tier = TIERS.find(t => t.id === tierId);
+    const tierState = state.tiers[tierId];
+
+    if (tierState.active) return; // Already running
+
+    // Check Inputs
+    const canAfford = Object.entries(tier.inputs).every(([res, amount]) => state.resources[res] >= amount);
+    
+    if (canAfford) {
+        // Consume Inputs Immediately
+        Object.entries(tier.inputs).forEach(([res, amount]) => {
+            state.resources[res] -= amount;
+            animateResourceChange(res);
+        });
+
+        tierState.active = true;
+        tierState.progress = 0;
+        
+        // Sound based on type
+        if (tierId.includes('squeeze')) playSound('squeeze');
+        else if (tierId.includes('mix')) playSound('pour');
+        else playSound('pop');
+
+    } else {
+        // Visual feedback for missing resources?
+        // If auto is on, we just fail silently until resources appear
+        if (!tierState.auto) {
+            // Shake effect or red flash on button
+             const btn = document.getElementById(`btn-${tierId}`);
+             if(btn) {
+                 btn.classList.add('pulse'); // Reuse pulse or make a shake
+                 setTimeout(() => btn.classList.remove('pulse'), 500);
+             }
+        } else {
+             // If auto, turn off auto if out of resources? 
+             // Ideally in idle games it stays on and waits.
+             // But let's pause auto so the player knows something is wrong?
+             // No, standard is it just waits.
+        }
+    }
+}
+
+function completeAction(tier) {
+    const tierState = state.tiers[tier.id];
+    tierState.active = false;
+    tierState.progress = 0;
+
+    // Give Outputs
+    Object.entries(tier.outputs).forEach(([res, amount]) => {
+        state.resources[res] += amount;
+        animateResourceChange(res);
+    });
+
+    if (tier.id.includes('sell')) playSound('money');
+}
+
+function animateResourceChange(resId) {
+    const el = document.getElementById(`stat-${resId}`);
+    if (el) {
+        el.classList.remove('highlight');
+        void el.offsetWidth; // trigger reflow
+        el.classList.add('highlight');
+    }
+}
+
+function unlockTier(tierId) {
+    const tier = TIERS.find(t => t.id === tierId);
+    if (state.resources.money >= tier.unlockCost) {
+        state.resources.money -= tier.unlockCost;
+        state.tiers[tierId].unlocked = true;
+        renderUI(); // Re-render to show new card
+        playSound('money');
+    }
+}
+
+// UI Generators
+function renderUI() {
+    const container = document.getElementById('production-lines');
+    container.innerHTML = '';
+
+    TIERS.forEach(tier => {
+        const tierState = state.tiers[tier.id];
+        
+        const card = document.createElement('div');
+        card.className = `tier-card ${tierState.unlocked ? '' : 'locked'}`;
+        
+        if (tierState.unlocked) {
+            let inputStr = Object.entries(tier.inputs).map(([k,v]) => `${v} ${k}`).join(', ');
+            if (!inputStr) inputStr = 'Free';
+
+            card.innerHTML = `
+                <div class="tier-icon">
+                    <img src="${tier.icon}" alt="${tier.name}">
+                </div>
+                <div class="tier-info">
+                    <div class="tier-header">
+                        <span class="tier-name">${tier.name}</span>
+                        <!-- <span class="tier-level">Lv ${tierState.level}</span> -->
+                    </div>
+                    <div class="tier-requirements">Requires: ${inputStr}</div>
+                    
+                    <div class="action-btn-container" id="btn-${tier.id}">
+                        <div class="progress-bar" id="bar-${tier.id}"></div>
+                        <div class="action-label">START (${tier.duration/1000}s)</div>
+                    </div>
+
+                    <button class="toggle-auto ${tierState.auto ? 'active' : ''}" id="auto-${tier.id}">
+                        ${tierState.auto ? 'AUTO: ON' : 'AUTO: OFF'}
+                    </button>
+                </div>
+            `;
+
+            // Event Listeners
+            const btn = card.querySelector(`#btn-${tier.id}`);
+            btn.addEventListener('click', () => startAction(tier.id));
+
+            const autoBtn = card.querySelector(`#auto-${tier.id}`);
+            autoBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                tierState.auto = !tierState.auto;
+                renderUI(); // Re-render to update button state
+                playSound('pop');
+            });
+
+        } else {
+            // Locked State
+            card.innerHTML = `
+                <div class="tier-icon">🔒</div>
+                <div class="tier-info">
+                    <div class="tier-header">
+                        <span class="tier-name">Locked</span>
+                    </div>
+                    <div class="tier-requirements">Cost: $${tier.unlockCost}</div>
+                    <button class="buy-btn" id="unlock-${tier.id}">Unlock ($${tier.unlockCost})</button>
+                </div>
+            `;
+            const unlockBtn = card.querySelector(`#unlock-${tier.id}`);
+            unlockBtn.addEventListener('click', () => unlockTier(tier.id));
+        }
+
+        container.appendChild(card);
+    });
+}
+
+function renderStore() {
+    const container = document.getElementById('store-items');
+    container.innerHTML = '';
+
+    STORE_ITEMS.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'store-item';
+        div.innerHTML = `
+            <div class="store-item-info">
+                <img src="${item.icon}">
+                <span>${item.name}</span>
+            </div>
+            <button class="buy-btn store-buy-btn" data-id="${item.id}">$${item.cost}</button>
+        `;
+        container.appendChild(div);
+    });
+
+    // Attach events
+    document.querySelectorAll('.store-buy-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const itemId = e.target.dataset.id;
+            buyItem(itemId);
+        });
+    });
+    
+    updateStoreButtons();
+}
+
+function buyItem(itemId) {
+    const item = STORE_ITEMS.find(i => i.id === itemId);
+    if (state.resources.money >= item.cost) {
+        state.resources.money -= item.cost;
+        state.resources[item.resource] += item.amount;
+        playSound('money');
+        animateResourceChange(item.resource);
+        updateStoreButtons();
+    }
+}
+
+function updateStoreButtons() {
+    const btns = document.querySelectorAll('.store-buy-btn');
+    btns.forEach(btn => {
+        const itemId = btn.dataset.id;
+        const item = STORE_ITEMS.find(i => i.id === itemId);
+        if (state.resources.money < item.cost) {
+            btn.disabled = true;
+        } else {
+            btn.disabled = false;
+        }
+    });
+    
+    // Also update unlock buttons
+    TIERS.forEach(tier => {
+        const unlockBtn = document.getElementById(`unlock-${tier.id}`);
+        if(unlockBtn) {
+             if (state.resources.money < tier.unlockCost) {
+                unlockBtn.disabled = true;
+                unlockBtn.style.opacity = 0.5;
+            } else {
+                unlockBtn.disabled = false;
+                unlockBtn.style.opacity = 1;
+            }
+        }
+    });
+}
+
+// Start
+init();
