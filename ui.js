@@ -78,13 +78,16 @@ export function draw() {
 
                 label.style.justifyContent = 'flex-start';
                 label.style.paddingLeft = '10px';
+                // Culling: Match label width to progress bar width so emojis are clipped if they protrude
+                label.style.width = `${pct}%`;
                 
                 // Dynamic emoji count based on width so it fills perfectly with the bar
                 // Aligned mathematically with CSS .emoji-progress (width 22px, margin -6px -> stride 16px)
-                const containerWidth = label.offsetWidth || 300;
+                // Use parent width because label width is now dynamic/clipped
+                const containerWidth = label.parentElement ? label.parentElement.offsetWidth : 300;
                 const paddingLeft = 10;
                 const emojiStride = 16; 
-                // Calculate max emojis that fit in the space
+                // Calculate max emojis that fit in the FULL space
                 const maxEmojis = Math.floor((containerWidth - paddingLeft) / emojiStride);
 
                 // Use floor to ensure we don't show an emoji before the bar reaches it
@@ -119,6 +122,7 @@ export function draw() {
                 }
             } else {
                 label.dataset.mode = 'inactive';
+                label.style.width = '100%'; // Reset to full width
                 label.style.justifyContent = 'center';
                 label.style.paddingLeft = '0';
                 label.dataset.lastCount = '0';
