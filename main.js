@@ -4,7 +4,11 @@ import { RESOURCES, TIERS, STORE_ITEMS } from './config.js';
 const state = {
     resources: {},
     tiers: {},
-    lastTick: performance.now()
+    lastTick: performance.now(),
+    eventSystem: {
+        nextEventTime: 0, // Timestamp when next event happens
+        active: false // Is event modal open?
+    }
 };
 
 // Audio
@@ -28,6 +32,9 @@ function init() {
     for (const [key, config] of Object.entries(RESOURCES)) {
         state.resources[key] = config.start;
     }
+
+    // Setup First Event Timer (3 to 7 minutes)
+    scheduleNextEvent();
 
     // Init Tiers
     TIERS.forEach(tier => {
@@ -73,6 +80,11 @@ function gameLoop(timestamp) {
 }
 
 function update(dt) {
+    // Event System Check
+    if (!state.eventSystem.active && performance.now() >= state.eventSystem.nextEventTime) {
+        triggerRandomEvent();
+    }
+
     TIERS.forEach(tier => {
         const tierState = state.tiers[tier.id];
         if (!tierState.unlocked) return;
@@ -347,6 +359,85 @@ function updateStoreButtons() {
             }
         }
     });
+}
+
+// --- Event System Logic ---
+
+function scheduleNextEvent() {
+    // 3 to 7 minutes in ms
+    const minTime = 3 * 60 * 1000;
+    const maxTime = 7 * 60 * 1000;
+    const delay = Math.random() * (maxTime - minTime) + minTime;
+    
+    state.eventSystem.nextEventTime = performance.now() + delay;
+}
+
+function triggerRandomEvent() {
+    state.eventSystem.active = true;
+    
+    // Determine Family Member
+    let pool = ['Mom', 'Dad'];
+    const money = state.resources.money;
+    
+    // Progression logic for family members
+    if (money > 100) pool.push('Brother', 'Sister');
+    if (money > 500) pool.push('Uncle', 'Aunt', 'Cousin');
+    
+    const member = pool[Math.floor(Math.random() * pool.length)];
+    
+    // Generate Choices
+    const possibleResources = ['lemons', 'sugar', 'cups', 'water'];
+    const choices = [];
+    
+    // Generate 3 unique choices if possible, or just random
+    for(let i=0; i<3; i++) {
+        const resKey = possibleResources[Math.floor(Math.random() * possibleResources.length)];
+        const amount = Math.floor(Math.random() * 16) + 5; // 5 to 20
+        choices.push({ resource: resKey, amount: amount });
+    }
+    
+    // Render Modal
+    const modal = document.getElementById('event-modal');
+    const title = document.getElementById('event-title');
+    const desc = document.getElementById('event-description');
+    const choiceContainer = document.getElementById('event-choices');
+    
+    title.textContent = `${member} is here!`;
+    desc.textContent = `Your ${member} stopped by to support your business! Choose a gift:`;
+    choiceContainer.innerHTML = '';
+    
+    choices.forEach((choice, index) => {
+        const resConfig = RESOURCES[choice.resource];
+        const card = document.createElement('div');
+        card.className = 'choice-card';
+        card.innerHTML = `
+            <div class="choice-info">
+                <img src="${resConfig.icon}" alt="${resConfig.name}">
+                <span>+${choice.amount} ${resConfig.name}</span>
+            </div>
+            <button class="choice-btn">ACCEPT</button>
+        `;
+        
+        card.addEventListener('click', () => selectEventReward(choice));
+        choiceContainer.appendChild(card);
+    });
+    
+    modal.classList.remove('hidden');
+    playSound('pop');
+}
+
+function selectEventReward(choice) {
+    // Grant Reward
+    state.resources[choice.resource] += choice.amount;
+    animateResourceChange(choice.resource);
+    playSound('money');
+    
+    // Close Modal
+    document.getElementById('event-modal').classList.add('hidden');
+    state.eventSystem.active = false;
+    
+    // Schedule next
+    scheduleNextEvent();
 }
 
 // Start

@@ -291,6 +291,71 @@ body {
     height: 32px;
 }
 
+/* Event Modal Specifics */
+.event-content {
+    background: linear-gradient(to bottom right, #fff, #fffde7);
+}
+
+.event-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
+}
+
+.event-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+.choice-card {
+    background: white;
+    border: 2px solid #eee;
+    border-radius: 12px;
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.2s;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.choice-card:active {
+    transform: scale(0.98);
+}
+
+.choice-card:hover {
+    border-color: var(--primary);
+}
+
+.choice-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.choice-info img {
+    width: 32px;
+    height: 32px;
+}
+
+.choice-btn {
+    background: var(--secondary);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: bold;
+    pointer-events: none; /* Let the card handle click */
+}
+
 .buy-btn {
     background: var(--secondary);
     color: white;

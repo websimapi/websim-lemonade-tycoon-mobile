@@ -1,10 +1,10 @@
 export const RESOURCES = {
-    money: { name: 'Money', icon: 'asset_money.png', start: 10 },
-    lemons: { name: 'Lemons', icon: 'asset_lemon.png', start: 2 },
-    sugar: { name: 'Sugar', icon: 'asset_sugar.png', start: 2 },
-    ice: { name: 'Ice', icon: 'asset_ice.png', start: 0 },
-    cups: { name: 'Cups', icon: 'asset_cup.png', start: 5 },
-    water: { name: 'Water', icon: 'asset_water.png', start: 0 },
+    money: { name: 'Money', icon: 'asset_money.png', start: 50 },
+    lemons: { name: 'Lemons', icon: 'asset_lemon.png', start: 20 },
+    sugar: { name: 'Sugar', icon: 'asset_sugar.png', start: 20 },
+    ice: { name: 'Ice', icon: 'asset_ice.png', start: 10 },
+    cups: { name: 'Cups', icon: 'asset_cup.png', start: 30 },
+    water: { name: 'Water', icon: 'asset_water.png', start: 10 },
     juice: { name: 'Juice', icon: 'asset_juice.png', start: 0 },
     lemonade: { name: 'Lemonade', icon: 'asset_lemonade.png', start: 0 }
 };
